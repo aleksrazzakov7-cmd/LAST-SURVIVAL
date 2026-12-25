@@ -29,20 +29,20 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | sdkmanager --licenses
-          sdkmanager --install "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Configure Android SDK and signing
         run: |
           test -d "$JAVA_HOME"
           test -d "$ANDROID_HOME"
-          test -d "$ANDROID_HOME/platforms/android-33"
-          test -d "$ANDROID_HOME/build-tools/33.0.2"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
           godot --headless --editor --path . --quit
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/LAST-SURVIVAL-BETA.apk
+          godot --headless --verbose --path . --export-debug "Android" build/LAST-SURVIVAL-BETA.apk
       - name: Verify APK
         run: |
           test -s build/LAST-SURVIVAL-BETA.apk
