@@ -11,5 +11,4 @@ func _enter_tree() -> void:
 		settings.set_setting("export/android/java_sdk_path", java_home)
 	if not android_home.is_empty():
 		settings.set_setting("export/android/android_sdk_path", android_home)
-	settings.save()
 	print("CI Android SDK paths configured: Java=", java_home, " Android=", android_home)
