@@ -19,6 +19,7 @@ jobs:
           buildsPath: build
           buildName: LAST-SURVIVAL-BETA-0.1
           androidAppBundle: false
+          customParameters: -executeMethod LastSurvivalSceneBuilder.Build
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
