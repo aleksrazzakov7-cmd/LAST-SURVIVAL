@@ -1,4 +1,4 @@
-name: Android Beta APK
+name: Godot Android Beta APK
 
 on:
   workflow_dispatch:
@@ -8,20 +8,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
     steps:
-      - uses: actions/checkout@v4
-      - name: Build Android APK with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-        with:
-          targetPlatform: Android
-          buildsPath: build
-          buildName: LAST-SURVIVAL-BETA-0.1
-          androidAppBundle: false
-          customParameters: -executeMethod LastSurvivalSceneBuilder.Build
-      - name: Upload APK artifact
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/LAST-SURVIVAL-BETA.apk
+      - name: Verify APK
+        run: |
+          test -s build/LAST-SURVIVAL-BETA.apk
+          file build/LAST-SURVIVAL-BETA.apk
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LAST-SURVIVAL-BETA-APK
-          path: build/Android/*.apk
+          name: LAST-SURVIVAL-GODOT-ANDROID-APK
+          path: build/LAST-SURVIVAL-BETA.apk
+          if-no-files-found: error
