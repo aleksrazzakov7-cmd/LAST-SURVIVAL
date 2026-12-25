@@ -20,7 +20,7 @@ jobs:
       - name: Install download and archive tools
         run: |
           apt-get update
-          apt-get install -y curl unzip
+          apt-get install -y curl unzip file
       - name: Install Godot Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
