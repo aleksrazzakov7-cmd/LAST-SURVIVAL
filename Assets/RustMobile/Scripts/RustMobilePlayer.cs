@@ -1,0 +1,25 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+namespace RustMobile {
+ public class RustMobilePlayer : MonoBehaviour {
+  public CharacterController body; public Camera cam; public Transform weapon;
+  public float speed=4.2f, lookSensitivity=0.12f; float pitch; Vector2 move; int ammo=6; const int mag=6;
+  Text ammoText,statusText; Vector3 weaponBasePos; Quaternion weaponBaseRot; float recoil,nextShot;
+  void Start(){if(!body)body=GetComponent<CharacterController>();if(!cam)cam=GetComponentInChildren<Camera>();BuildHud();if(weapon){weaponBasePos=weapon.localPosition;weaponBaseRot=weapon.localRotation;}}
+  void Update(){Vector3 dir=transform.right*move.x+transform.forward*move.y;if(dir.sqrMagnitude>1)dir.Normalize();if(body){if(!body.isGrounded)dir.y=-1.8f;body.Move(dir*speed*Time.deltaTime);}LookInput();recoil=Mathf.Lerp(recoil,0,Time.deltaTime*8);if(weapon){float sway=Mathf.Sin(Time.time*7f)*.008f*dir.magnitude;weapon.localPosition=weaponBasePos+new Vector3(sway,-recoil*.012f,recoil*.035f);weapon.localRotation=Quaternion.Slerp(weapon.localRotation,weaponBaseRot*Quaternion.Euler(-recoil*2.8f,0,0),Time.deltaTime*12f);}}
+  void LookInput(){if(Input.touchCount>0){foreach(Touch t in Input.touches){if(t.position.x>Screen.width*.38f&&t.phase==TouchPhase.Moved){transform.Rotate(0,t.deltaPosition.x*lookSensitivity,0);pitch=Mathf.Clamp(pitch-t.deltaPosition.y*lookSensitivity,-75,75);cam.transform.localRotation=Quaternion.Euler(pitch,0,0);}}}else if(Input.GetMouseButton(1)){transform.Rotate(0,Input.GetAxis("Mouse X")*3,0);pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*3,-75,75);cam.transform.localRotation=Quaternion.Euler(pitch,0,0);}}
+  void BuildHud(){var go=new GameObject("Rust HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));var c=go.GetComponent<Canvas>();c.renderMode=RenderMode.ScreenSpaceOverlay;var s=go.GetComponent<CanvasScaler>();s.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;s.referenceResolution=new Vector2(1920,1080);if(!FindObjectOfType<EventSystem>())new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+   MakeText(c.transform,"+",new Vector2(.5f,.5f),36,Color.white);ammoText=MakeText(c.transform,"6 / 6",new Vector2(.9f,.13f),34,Color.white);statusText=MakeText(c.transform,"HP 100     STAMINA 100",new Vector2(.23f,.06f),25,Color.white);
+   for(int i=0;i<6;i++){float x=(i-2.5f)*102;MakePanel(c.transform,new Vector2(.5f,.075f),new Vector2(92,92),new Color(.06f,.07f,.07f,.82f),x,0);MakeText(c.transform,i==0?"ROCK":i==1?"REV":"",new Vector2(.5f,.075f),17,Color.white).rectTransform.anchoredPosition=new Vector2(x,-25);}
+   ButtonAt(c.transform,"FIRE",new Vector2(.88f,.34f),new Vector2(150,120),TryFire);ButtonAt(c.transform,"RELOAD",new Vector2(.88f,.19f),new Vector2(150,65),Reload);
+   ButtonAt(c.transform,"↑",new Vector2(.13f,.24f),new Vector2(100,85),()=>move.y=1);ButtonAt(c.transform,"↓",new Vector2(.13f,.08f),new Vector2(100,85),()=>move.y=-1);ButtonAt(c.transform,"←",new Vector2(.055f,.16f),new Vector2(85,85),()=>move.x=-1);ButtonAt(c.transform,"→",new Vector2(.205f,.16f),new Vector2(85,85),()=>move.x=1);
+  }
+  Image MakePanel(Transform p,Vector2 a,Vector2 size,Color color,float ox,float oy){var o=new GameObject("Panel",typeof(Image));o.transform.SetParent(p,false);var r=o.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=a;r.sizeDelta=size;r.anchoredPosition=new Vector2(ox,oy);o.GetComponent<Image>().color=color;return o.GetComponent<Image>();}
+  Text MakeText(Transform p,string v,Vector2 a,int fs,Color color){var o=new GameObject("Text",typeof(Text));o.transform.SetParent(p,false);var t=o.GetComponent<Text>();t.text=v;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=fs;t.color=color;t.alignment=TextAnchor.MiddleCenter;t.rectTransform.anchorMin=t.rectTransform.anchorMax=a;t.rectTransform.sizeDelta=new Vector2(520,65);return t;}
+  void ButtonAt(Transform p,string label,Vector2 a,Vector2 size,UnityEngine.Events.UnityAction action){var im=MakePanel(p,a,size,new Color(.08f,.1f,.11f,.72f),0,0);var b=im.gameObject.AddComponent<Button>();b.onClick.AddListener(action);var t=MakeText(p,label,a,26,Color.white);t.rectTransform.sizeDelta=size;t.transform.SetAsLastSibling();}
+  public void TryFire(){if(Time.time<nextShot)return;nextShot=Time.time+.22f;if(ammo<=0){SetStatus("NO AMMO — RELOAD");return;}ammo--;recoil=1;UpdateAmmo();if(Physics.Raycast(cam.transform.position,cam.transform.forward,out RaycastHit hit,120)){var target=hit.collider.GetComponentInParent<RustTarget>();if(target)target.Hit(25);}}
+  void Reload(){ammo=mag;UpdateAmmo();SetStatus("RELOADED");}void UpdateAmmo(){if(ammoText)ammoText.text=ammo+" / "+mag;}void SetStatus(string v){if(statusText)statusText.text=v;}
+ }
+ public class RustTarget:MonoBehaviour{int hp=100;public void Hit(int d){hp-=d;if(hp<=0){hp=100;transform.position=new Vector3(Random.Range(-7,7),1,Random.Range(10,24));}}}
+}
